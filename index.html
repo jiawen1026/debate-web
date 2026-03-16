@@ -1,0 +1,1946 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>🎭 多角色 AI 辩论系统</title>
+<style>
+/* ── Google Fonts ── */
+@import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap');
+
+/* ── CSS Variables ── */
+:root {
+  --bg:        #0c0d10;
+  --surface:   #13151a;
+  --card:      #1a1d24;
+  --border:    #252830;
+  --border-hi: #333845;
+  --text:      #e8eaf0;
+  --muted:     #6b7080;
+  --accent:    #7c6af7;
+  --accent-lo: rgba(124,106,247,.12);
+  --green:     #3ecf8e;
+  --green-lo:  rgba(62,207,142,.1);
+  --red:       #f0635a;
+  --red-lo:    rgba(240,99,90,.1);
+  --amber:     #f5a623;
+  --amber-lo:  rgba(245,166,35,.1);
+  --blue:      #4fa3e0;
+  --blue-lo:   rgba(79,163,224,.1);
+  --radius:    12px;
+  --radius-lg: 18px;
+  --font:      'DM Sans', sans-serif;
+  --font-head: 'Syne', sans-serif;
+  --shadow:    0 4px 24px rgba(0,0,0,.4);
+  --shadow-lg: 0 8px 48px rgba(0,0,0,.6);
+}
+
+/* ── Reset ── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ── Scrollbar ── */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--border-hi); border-radius: 99px; }
+
+/* ── Grid layout ── */
+.layout {
+  display: grid;
+  grid-template-columns: 360px 1fr;
+  grid-template-rows: 64px 1fr;
+  height: 100vh;
+  gap: 0;
+}
+
+/* ── Topbar ── */
+.topbar {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0 24px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  position: relative;
+  z-index: 10;
+}
+.topbar-logo {
+  font-family: var(--font-head);
+  font-weight: 800;
+  font-size: 1.1rem;
+  letter-spacing: -0.02em;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.topbar-logo span { color: var(--accent); }
+.topbar-sep { flex: 1; }
+.status-pill {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78rem;
+  color: var(--muted);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 99px;
+  padding: 5px 12px;
+}
+.status-dot {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: var(--muted);
+  transition: background .3s;
+}
+.status-dot.online  { background: var(--green); box-shadow: 0 0 8px var(--green); }
+.status-dot.loading { background: var(--amber); animation: pulse 1s infinite; }
+.topbar-btn {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 0.82rem; font-family: var(--font);
+  color: var(--muted); background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 6px 14px;
+  cursor: pointer; transition: all .2s;
+}
+.topbar-btn:hover { color: var(--text); border-color: var(--border-hi); }
+.topbar-btn svg { width:14px; height:14px; }
+
+/* ── Sidebar ── */
+.sidebar {
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  overflow-y: auto;
+  padding: 20px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* ── Section ── */
+.section-label {
+  font-family: var(--font-head);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 10px;
+  padding-left: 4px;
+}
+
+/* ── Form Controls ── */
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field label {
+  font-size: 0.82rem;
+  color: var(--muted);
+  font-weight: 500;
+}
+.input, .textarea, .select {
+  font-family: var(--font);
+  font-size: 0.875rem;
+  color: var(--text);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 9px 12px;
+  outline: none;
+  transition: border-color .2s, box-shadow .2s;
+  width: 100%;
+}
+.input:focus, .textarea:focus, .select:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-lo);
+}
+.textarea { resize: vertical; min-height: 70px; line-height: 1.5; }
+.select option { background: var(--card); }
+.input-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+/* ── Slider ── */
+.slider-row { display: flex; align-items: center; gap: 10px; }
+.slider {
+  -webkit-appearance: none;
+  flex: 1; height: 4px;
+  background: var(--border);
+  border-radius: 99px; outline: none;
+}
+.slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 16px; height: 16px;
+  border-radius: 50%;
+  background: var(--accent);
+  cursor: pointer;
+  box-shadow: 0 0 8px var(--accent);
+  transition: transform .15s;
+}
+.slider::-webkit-slider-thumb:hover { transform: scale(1.2); }
+.slider-val {
+  font-size: 0.82rem; font-weight: 600;
+  color: var(--accent); min-width: 28px; text-align: right;
+}
+
+/* ── Toggle ── */
+.toggle-row {
+  display: flex; align-items: center;
+  justify-content: space-between;
+  font-size: 0.875rem;
+}
+.toggle {
+  position: relative; width: 36px; height: 20px;
+  cursor: pointer;
+}
+.toggle input { opacity: 0; width: 0; height: 0; }
+.toggle-track {
+  position: absolute; inset: 0;
+  background: var(--border-hi);
+  border-radius: 99px;
+  transition: background .25s;
+}
+.toggle input:checked + .toggle-track { background: var(--accent); }
+.toggle-thumb {
+  position: absolute;
+  top: 3px; left: 3px;
+  width: 14px; height: 14px;
+  background: #fff; border-radius: 50%;
+  transition: transform .25s;
+}
+.toggle input:checked ~ .toggle-thumb { transform: translateX(16px); }
+
+/* ── Role Cards ── */
+.roles-grid { display: flex; flex-direction: column; gap: 8px; }
+.role-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px;
+  cursor: pointer;
+  transition: border-color .2s, background .2s;
+  position: relative;
+  overflow: hidden;
+}
+.role-card::before {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0;
+  height: 2px;
+  background: var(--role-color, var(--accent));
+  opacity: 0;
+  transition: opacity .2s;
+}
+.role-card:hover { border-color: var(--border-hi); }
+.role-card.active {
+  border-color: var(--role-color, var(--accent));
+  background: var(--card);
+}
+.role-card.active::before { opacity: 1; }
+.role-header {
+  display: flex; align-items: center; gap: 8px; margin-bottom: 6px;
+}
+.role-emoji { font-size: 1.2rem; line-height: 1; }
+.role-name {
+  font-family: var(--font-head);
+  font-weight: 700; font-size: 0.88rem;
+  flex: 1;
+}
+.role-badge {
+  font-size: 0.68rem; font-weight: 600;
+  letter-spacing: .04em; text-transform: uppercase;
+  color: var(--role-color, var(--accent));
+  background: color-mix(in srgb, var(--role-color, var(--accent)) 12%, transparent);
+  border-radius: 99px; padding: 2px 8px;
+}
+.role-desc {
+  font-size: 0.78rem; color: var(--muted);
+  line-height: 1.5;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.role-actions {
+  display: flex; gap: 6px; margin-top: 8px;
+}
+.role-btn {
+  font-size: 0.72rem; font-family: var(--font);
+  color: var(--muted); background: transparent;
+  border: 1px solid var(--border); border-radius: 6px;
+  padding: 3px 8px; cursor: pointer;
+  transition: all .2s;
+}
+.role-btn:hover { color: var(--text); border-color: var(--border-hi); }
+.role-btn.danger:hover { color: var(--red); border-color: var(--red); }
+
+/* ── Add Role button ── */
+.add-role-btn {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  width: 100%; padding: 10px;
+  font-size: 0.82rem; font-family: var(--font); color: var(--muted);
+  background: transparent;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius); cursor: pointer;
+  transition: all .2s;
+}
+.add-role-btn:hover { color: var(--accent); border-color: var(--accent); }
+
+/* ── Start Button ── */
+.start-btn {
+  width: 100%; padding: 13px;
+  font-family: var(--font-head); font-size: 0.95rem; font-weight: 700;
+  letter-spacing: .02em;
+  color: #fff; background: var(--accent);
+  border: none; border-radius: var(--radius-lg);
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  transition: all .2s;
+  box-shadow: 0 4px 20px rgba(124,106,247,.35);
+  position: relative; overflow: hidden;
+}
+.start-btn::after {
+  content: '';
+  position: absolute; inset: 0;
+  background: linear-gradient(135deg, rgba(255,255,255,.1) 0%, transparent 60%);
+}
+.start-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 28px rgba(124,106,247,.5);
+}
+.start-btn:active:not(:disabled) { transform: translateY(0); }
+.start-btn:disabled { opacity: .5; cursor: not-allowed; }
+.start-btn.stop { background: var(--red); box-shadow: 0 4px 20px rgba(240,99,90,.3); }
+.start-btn.stop:hover { box-shadow: 0 6px 28px rgba(240,99,90,.5); }
+
+/* ── Main Area ── */
+.main {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--bg);
+}
+
+/* ── Topic Bar ── */
+.topic-bar {
+  padding: 16px 24px;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 12px;
+}
+.topic-input {
+  flex: 1;
+  font-family: var(--font-head); font-size: 1rem; font-weight: 600;
+  color: var(--text); background: transparent; border: none; outline: none;
+}
+.topic-input::placeholder { color: var(--muted); font-weight: 400; }
+.round-indicator {
+  font-size: 0.8rem; color: var(--muted);
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 8px; padding: 5px 12px;
+  white-space: nowrap;
+}
+
+/* ── Extra Rules Bar ── */
+.extra-rules-bar {
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+.extra-rules-toggle {
+  width: 100%;
+  display: flex; align-items: center; gap: 8px;
+  padding: 10px 24px;
+  background: none; border: none; cursor: pointer;
+  color: var(--muted); font-size: 0.82rem;
+  text-align: left; transition: color .15s;
+}
+.extra-rules-toggle:hover { color: var(--text); }
+.extra-rules-toggle span { pointer-events: none; }
+.extra-rules-hint { opacity: .6; font-size: 0.78rem; }
+.extra-rules-toggle.has-content { color: var(--accent); }
+.extra-rules-toggle.has-content .extra-rules-hint { display: none; }
+.extra-rules-body {
+  padding: 0 24px 14px;
+}
+.extra-rules-textarea {
+  width: 100%; box-sizing: border-box;
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 10px; color: var(--text);
+  font-family: var(--font-body); font-size: 0.85rem; line-height: 1.6;
+  padding: 10px 14px; resize: vertical; outline: none;
+  transition: border-color .15s;
+}
+.extra-rules-textarea:focus { border-color: var(--accent); }
+.extra-rules-textarea::placeholder { color: var(--muted); }
+
+/* ── Chat Feed ── */
+.chat-feed {
+  flex: 1; overflow-y: auto;
+  padding: 24px 24px 48px;
+  display: flex; flex-direction: column; gap: 6px;
+  scroll-behavior: smooth;
+}
+
+/* ── Round Divider ── */
+.round-divider {
+  display: flex; align-items: center; gap: 12px;
+  margin: 16px 0 8px;
+}
+.round-divider-line {
+  flex: 1; height: 1px; background: var(--border);
+}
+.round-divider-label {
+  font-family: var(--font-head);
+  font-size: 0.7rem; font-weight: 700;
+  letter-spacing: .1em; text-transform: uppercase;
+  color: var(--muted);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 99px; padding: 3px 12px;
+}
+
+/* ── Summary Card ── */
+.summary-card {
+  margin: 12px 0 24px;
+  background: linear-gradient(135deg, rgba(245,166,35,.07) 0%, rgba(124,106,247,.07) 100%);
+  border: 1px solid rgba(245,166,35,.3);
+  border-radius: 16px;
+  animation: slideUp .4s ease both;
+}
+.summary-header {
+  display: flex; align-items: center; gap: 10px;
+  padding: 14px 20px;
+  background: rgba(245,166,35,.08);
+  border-bottom: 1px solid rgba(245,166,35,.2);
+}
+.summary-icon { font-size: 1.2rem; }
+.summary-title {
+  font-family: var(--font-head); font-size: 0.9rem; font-weight: 700;
+  color: var(--amber);
+}
+.summary-meta {
+  font-size: 0.78rem; color: var(--muted);
+  flex: 1; text-align: right;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.summary-body {
+  padding: 18px 20px;
+  font-size: 0.88rem; line-height: 1.8;
+  color: var(--text);
+}
+.summary-body strong {
+  color: var(--amber); font-weight: 700;
+}
+
+/* ── Message Bubble ── */
+.msg {
+  display: flex; gap: 12px;
+  animation: slideUp .3s ease both;
+  max-width: 820px;
+}
+.msg-avatar {
+  width: 36px; height: 36px; flex-shrink: 0;
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.1rem;
+  background: var(--card);
+  border: 1px solid var(--border);
+  position: relative;
+  top: 2px;
+}
+.msg-body { flex: 1; min-width: 0; }
+.msg-meta {
+  display: flex; align-items: baseline; gap: 8px;
+  margin-bottom: 6px;
+}
+.msg-name {
+  font-family: var(--font-head); font-weight: 700; font-size: 0.88rem;
+  color: var(--role-color, var(--accent));
+}
+.msg-stance {
+  font-size: 0.72rem; color: var(--muted);
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 99px; padding: 1px 8px;
+}
+.msg-time { font-size: 0.7rem; color: var(--muted); margin-left: auto; }
+.msg-bubble {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 4px 14px 14px 14px;
+  padding: 12px 16px;
+  font-size: 0.9rem; line-height: 1.65;
+  color: var(--text);
+  position: relative;
+}
+.msg-bubble::before {
+  content: '';
+  position: absolute; top: 0; left: 0; bottom: 0;
+  width: 3px; border-radius: 3px;
+  background: var(--role-color, var(--accent));
+  opacity: .6;
+}
+
+/* ── Typing Indicator ── */
+.typing-indicator .msg-bubble {
+  padding: 14px 18px;
+}
+.typing-dots { display: flex; gap: 4px; align-items: center; height: 16px; }
+.typing-dots span {
+  display: block; width: 6px; height: 6px;
+  background: var(--muted); border-radius: 50%;
+  animation: bounce 1.2s infinite;
+}
+.typing-dots span:nth-child(2) { animation-delay: .2s; }
+.typing-dots span:nth-child(3) { animation-delay: .4s; }
+
+/* ── Streaming cursor ── */
+.cursor {
+  display: inline-block; width: 2px; height: 1em;
+  background: var(--role-color, var(--accent));
+  border-radius: 1px; margin-left: 2px;
+  animation: blink .7s step-end infinite;
+  vertical-align: text-bottom;
+}
+
+/* ── Empty state ── */
+.empty-state {
+  flex: 1; display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 16px; color: var(--muted);
+  text-align: center; padding: 48px;
+}
+.empty-icon { font-size: 4rem; opacity: .5; }
+.empty-title {
+  font-family: var(--font-head); font-size: 1.2rem;
+  font-weight: 700; color: var(--text); opacity: .5;
+}
+.empty-sub { font-size: 0.875rem; max-width: 300px; line-height: 1.6; }
+
+/* ── Bottom Bar ── */
+.bottom-bar {
+  padding: 12px 24px;
+  border-top: 1px solid var(--border);
+  display: flex; align-items: center; gap: 12px;
+  background: var(--surface);
+}
+.progress-wrap { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+.progress-label {
+  font-size: 0.75rem; color: var(--muted);
+  display: flex; justify-content: space-between;
+}
+.progress-bar {
+  height: 4px; background: var(--border);
+  border-radius: 99px; overflow: hidden;
+}
+.progress-fill {
+  height: 100%; width: 0%;
+  background: linear-gradient(90deg, var(--accent), #a78bfa);
+  border-radius: 99px;
+  transition: width .5s ease;
+}
+.export-btn {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 0.82rem; font-family: var(--font);
+  color: var(--muted); background: var(--card);
+  border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 7px 14px; cursor: pointer; transition: all .2s;
+}
+.export-btn:hover:not(:disabled) { color: var(--text); border-color: var(--border-hi); }
+.export-btn:disabled { opacity: .4; cursor: not-allowed; }
+
+/* ── Modal ── */
+.modal-overlay {
+  position: fixed; inset: 0; z-index: 100;
+  background: rgba(0,0,0,.7);
+  backdrop-filter: blur(4px);
+  display: flex; align-items: center; justify-content: center;
+  opacity: 0; pointer-events: none;
+  transition: opacity .25s;
+}
+.modal-overlay.open { opacity: 1; pointer-events: all; }
+.modal {
+  background: var(--surface);
+  border: 1px solid var(--border-hi);
+  border-radius: var(--radius-lg);
+  padding: 28px;
+  width: min(480px, calc(100vw - 48px));
+  box-shadow: var(--shadow-lg);
+  transform: translateY(16px);
+  transition: transform .25s;
+}
+.modal-overlay.open .modal { transform: translateY(0); }
+.modal-title {
+  font-family: var(--font-head); font-weight: 800; font-size: 1.1rem;
+  margin-bottom: 20px;
+}
+.modal-footer {
+  display: flex; gap: 10px; justify-content: flex-end; margin-top: 24px;
+}
+.btn {
+  font-family: var(--font); font-size: 0.875rem; font-weight: 500;
+  border-radius: var(--radius); padding: 8px 18px; cursor: pointer;
+  transition: all .2s; border: none;
+}
+.btn-ghost {
+  color: var(--muted); background: var(--card);
+  border: 1px solid var(--border);
+}
+.btn-ghost:hover { color: var(--text); border-color: var(--border-hi); }
+.btn-primary {
+  color: #fff; background: var(--accent);
+  box-shadow: 0 3px 12px rgba(124,106,247,.35);
+}
+.btn-primary:hover { box-shadow: 0 4px 18px rgba(124,106,247,.5); }
+
+/* ── Preset Chips ── */
+.preset-chips {
+  display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px;
+}
+.preset-chip {
+  font-size: 0.78rem; font-family: var(--font);
+  color: var(--muted); background: var(--card);
+  border: 1px solid var(--border); border-radius: 99px;
+  padding: 4px 12px; cursor: pointer; transition: all .2s;
+}
+.preset-chip:hover,
+.preset-chip.active {
+  color: var(--accent); border-color: var(--accent);
+  background: var(--accent-lo);
+}
+
+/* ── Toast ── */
+.toast-wrap {
+  position: fixed; bottom: 24px; right: 24px;
+  display: flex; flex-direction: column; gap: 8px;
+  z-index: 200;
+}
+.toast {
+  font-size: 0.85rem;
+  color: var(--text); background: var(--card);
+  border: 1px solid var(--border-hi); border-radius: var(--radius);
+  padding: 10px 16px;
+  box-shadow: var(--shadow);
+  animation: slideRight .25s ease both;
+  display: flex; align-items: center; gap: 8px;
+}
+.toast.success { border-left: 3px solid var(--green); }
+.toast.error   { border-left: 3px solid var(--red); }
+.toast.info    { border-left: 3px solid var(--accent); }
+
+/* ── Keyframes ── */
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes slideRight {
+  from { opacity: 0; transform: translateX(20px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+@keyframes bounce {
+  0%, 60%, 100% { transform: translateY(0); }
+  30%           { transform: translateY(-6px); }
+}
+@keyframes blink {
+  0%, 100% { opacity: 1; } 50% { opacity: 0; }
+}
+@keyframes pulse {
+  0%, 100% { opacity: 1; } 50% { opacity: .4; }
+}
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+.spin { animation: spin .8s linear infinite; }
+</style>
+</head>
+<body>
+
+<div class="layout">
+
+  <!-- ── Topbar ── -->
+  <header class="topbar">
+    <div class="topbar-logo">🎭 <span>Debate</span>Studio</div>
+    <div class="topbar-sep"></div>
+    <div class="status-pill">
+      <span class="status-dot" id="statusDot"></span>
+      <span id="statusText">未连接</span>
+    </div>
+    <button class="topbar-btn" onclick="openSettings()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/>
+      </svg>
+      API 配置
+    </button>
+    <button class="topbar-btn" onclick="clearChat()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/>
+      </svg>
+      清空
+    </button>
+  </header>
+
+  <!-- ── Sidebar ── -->
+  <aside class="sidebar">
+
+    <!-- Topic -->
+    <div>
+      <div class="section-label">话题</div>
+      <div class="field">
+        <div class="preset-chips" id="topicPresets">
+          <span class="preset-chip" onclick="setTopic(this,'AI会取代大多数程序员吗？')">AI与编程</span>
+          <span class="preset-chip" onclick="setTopic(this,'远程办公是趋势还是退潮？')">远程工作</span>
+          <span class="preset-chip" onclick="setTopic(this,'现在该买入还是持币等待？')">投资决策</span>
+          <span class="preset-chip" onclick="setTopic(this,'996工作制究竟该不该存在？')">996</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Settings -->
+    <div>
+      <div class="section-label">参数</div>
+      <div class="field" style="gap:12px">
+        <div class="field">
+          <label>每角色发言轮数</label>
+          <div class="slider-row">
+            <input type="range" class="slider" min="1" max="20" value="5" id="roundsSlider"
+              oninput="document.getElementById('roundsVal').textContent=this.value" />
+            <span class="slider-val" id="roundsVal">5</span>
+          </div>
+        </div>
+        <div class="field">
+          <label>Temperature（创意度）</label>
+          <div class="slider-row">
+            <input type="range" class="slider" min="0" max="100" value="85" id="tempSlider"
+              oninput="document.getElementById('tempVal').textContent=(this.value/100).toFixed(2)" />
+            <span class="slider-val" id="tempVal">0.85</span>
+          </div>
+        </div>
+        <div class="toggle-row">
+          <span>流式输出</span>
+          <label class="toggle">
+            <input type="checkbox" id="streamToggle" checked />
+            <span class="toggle-track"></span>
+            <span class="toggle-thumb"></span>
+          </label>
+        </div>
+        <div class="toggle-row">
+          <span>角色互相回应</span>
+          <label class="toggle">
+            <input type="checkbox" id="reactiveToggle" checked />
+            <span class="toggle-track"></span>
+            <span class="toggle-thumb"></span>
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <!-- Roles -->
+    <div style="flex:1">
+      <div class="section-label">参与角色</div>
+
+      <!-- Preset Group -->
+      <div class="field" style="margin-bottom:12px">
+        <label>预设角色组</label>
+        <select class="select" id="presetSelect" onchange="loadPreset(this.value)">
+          <option value="">— 选择预设 —</option>
+          <option value="general">通用（乐观/悲观/实用）</option>
+          <option value="tech">科技（AI信徒/怀疑者/伦理/创业者）</option>
+          <option value="finance">投资（多头/空头/价值）</option>
+          <option value="society">社会（自由/社民/保守）</option>
+          <option value="sanbingliubu">三省六部（九部门全员）</option>
+        </select>
+      </div>
+
+      <div class="roles-grid" id="rolesGrid"></div>
+
+      <button class="add-role-btn" style="margin-top:10px" onclick="openAddRole()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+        </svg>
+        添加自定义角色
+      </button>
+    </div>
+
+    <!-- Start Button -->
+    <button class="start-btn" id="startBtn" onclick="toggleDebate()">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+        <polygon points="5 3 19 12 5 21 5 3"/>
+      </svg>
+      开始辩论
+    </button>
+  </aside>
+
+  <!-- ── Main ── -->
+  <main class="main">
+    <!-- Topic Bar -->
+    <div class="topic-bar">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2">
+        <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/>
+      </svg>
+      <input class="topic-input" id="topicInput" placeholder="输入辩论话题，或从左侧选择预设…" />
+      <div class="round-indicator" id="roundIndicator" style="display:none">第 <span id="curRound">0</span> / <span id="totRound">0</span> 轮</div>
+    </div>
+
+    <!-- Extra Rules Bar -->
+    <div class="extra-rules-bar" id="extraRulesBar">
+      <button class="extra-rules-toggle" id="extraRulesToggle" onclick="toggleExtraRules()">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" id="extraRulesArrow" style="transition:transform .2s">
+          <polyline points="6 9 12 15 18 9"/>
+        </svg>
+        <span>补充规则</span>
+        <span class="extra-rules-hint" id="extraRulesHint">（可选，不填则无额外规则）</span>
+      </button>
+      <div class="extra-rules-body" id="extraRulesBody" style="display:none">
+        <textarea id="extraRulesInput" class="extra-rules-textarea"
+          placeholder="在此输入额外约束或规则，例如：&#10;• 每位角色每轮发言不超过100字&#10;• 必须引用数据支撑观点&#10;• 禁止人身攻击，保持理性辩论&#10;（不填写则无额外规则）"
+          rows="3"></textarea>
+      </div>
+    </div>
+
+    <!-- Chat Feed -->
+    <div class="chat-feed" id="chatFeed">
+      <div class="empty-state" id="emptyState">
+        <div class="empty-icon">🎭</div>
+        <div class="empty-title">辩论尚未开始</div>
+        <div class="empty-sub">在左侧配置角色和参数，点击「开始辩论」后各角色将在此实时发言</div>
+      </div>
+    </div>
+
+    <!-- Bottom Bar -->
+    <div class="bottom-bar">
+      <div class="progress-wrap">
+        <div class="progress-label">
+          <span id="progressLabel">就绪</span>
+          <span id="progressPct">0%</span>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+      </div>
+      <button class="export-btn" id="exportMdBtn" disabled onclick="exportMarkdown()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+        </svg>
+        导出 MD
+      </button>
+      <button class="export-btn" id="exportJsonBtn" disabled onclick="exportJSON()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+        </svg>
+        导出 JSON
+      </button>
+    </div>
+  </main>
+</div>
+
+<!-- ── Modals ── -->
+
+<!-- Settings Modal -->
+<div class="modal-overlay" id="settingsModal">
+  <div class="modal">
+    <div class="modal-title">⚙️ API 配置</div>
+    <div class="field" style="gap:14px">
+      <div class="field">
+        <label>API Key</label>
+        <input class="input" id="apiKeyInput" type="password" placeholder="sk-..." />
+      </div>
+      <div class="field">
+        <label>Base URL <span style="color:var(--muted);font-size:0.78rem">（留空使用 OpenAI 官方）</span></label>
+        <input class="input" id="baseUrlInput" placeholder="https://api.deepseek.com/v1" />
+        <div style="font-size:0.75rem;color:var(--muted);line-height:1.6;margin-top:4px">
+          常用地址：<br>
+          · 火山方舟：<code style="color:var(--accent)">https://ark.cn-beijing.volces.com/api/v3</code><br>
+          · DeepSeek：<code style="color:var(--accent)">https://api.deepseek.com/v1</code><br>
+          · 通义千问：<code style="color:var(--accent)">https://dashscope.aliyuncs.com/compatible-mode/v1</code>
+        </div>
+      </div>
+      <div class="field">
+        <label>模型</label>
+        <select class="select" id="modelSelect">
+          <optgroup label="火山方舟（Doubao）">
+            <option value="doubao-pro-32k-241215">doubao-pro-32k-241215</option>
+            <option value="doubao-pro-128k-241215">doubao-pro-128k-241215</option>
+            <option value="doubao-lite-32k-241215">doubao-lite-32k-241215</option>
+            <option value="ep-custom">火山方舟自定义接入点…</option>
+          </optgroup>
+          <optgroup label="OpenAI">
+            <option value="gpt-4o">gpt-4o</option>
+            <option value="gpt-4o-mini">gpt-4o-mini</option>
+          </optgroup>
+          <optgroup label="其他">
+            <option value="deepseek-chat">deepseek-chat</option>
+            <option value="qwen-plus">qwen-plus</option>
+            <option value="moonshot-v1-8k">moonshot-v1-8k</option>
+            <option value="custom">完全自定义…</option>
+          </optgroup>
+        </select>
+        <input class="input" id="modelCustom" placeholder="自定义模型名 / 火山方舟接入点 ID（ep-xxxx）" style="margin-top:6px;display:none" />
+      </div>
+      <div class="field">
+        <label>Max Tokens（每次发言）</label>
+        <input class="input" type="number" id="maxTokensInput" value="600" min="100" max="2000" />
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeSettings()">取消</button>
+      <button class="btn btn-primary" onclick="saveSettings()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add/Edit Role Modal -->
+<div class="modal-overlay" id="roleModal">
+  <div class="modal">
+    <div class="modal-title" id="roleModalTitle">➕ 添加角色</div>
+    <div class="field" style="gap:12px">
+      <div class="input-row">
+        <div class="field">
+          <label>角色名</label>
+          <input class="input" id="roleNameInput" placeholder="乐观主义者" />
+        </div>
+        <div class="field">
+          <label>Emoji</label>
+          <input class="input" id="roleEmojiInput" placeholder="🟢" maxlength="2" />
+        </div>
+      </div>
+      <div class="field">
+        <label>立场标签</label>
+        <input class="input" id="roleStanceInput" placeholder="技术加速派" />
+      </div>
+      <div class="field">
+        <label>性格 / 行为描述</label>
+        <textarea class="textarea" id="rolePromptInput" rows="4"
+          placeholder="你是一个坚定的乐观主义者，相信技术和变革总会带来更好的未来…"></textarea>
+      </div>
+      <div class="field">
+        <label>代表颜色</label>
+        <div class="preset-chips" id="colorChips">
+          <span class="preset-chip active" style="--c:#7c6af7;border-color:#7c6af7;color:#7c6af7" onclick="pickColor(this,'#7c6af7')">紫</span>
+          <span class="preset-chip" style="--c:#3ecf8e" onclick="pickColor(this,'#3ecf8e')">绿</span>
+          <span class="preset-chip" style="--c:#f0635a" onclick="pickColor(this,'#f0635a')">红</span>
+          <span class="preset-chip" style="--c:#4fa3e0" onclick="pickColor(this,'#4fa3e0')">蓝</span>
+          <span class="preset-chip" style="--c:#f5a623" onclick="pickColor(this,'#f5a623')">橙</span>
+          <span class="preset-chip" style="--c:#ec4899" onclick="pickColor(this,'#ec4899')">粉</span>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeRoleModal()">取消</button>
+      <button class="btn btn-primary" onclick="saveRole()">保存角色</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast container -->
+<div class="toast-wrap" id="toastWrap"></div>
+
+<script>
+// ─────────────────────────────────────────────────
+//  State
+// ─────────────────────────────────────────────────
+const state = {
+  apiKey:    localStorage.getItem('apiKey')    || '',
+  baseUrl:   localStorage.getItem('baseUrl')   || '',
+  model:     localStorage.getItem('model')     || 'gpt-4o',
+  maxTokens: parseInt(localStorage.getItem('maxTokens') || '600'),
+  roles: [],
+  messages: [],
+  isRunning: false,
+  abortCtrl: null,
+  editingRoleIdx: -1,
+  pickedColor: '#7c6af7',
+};
+
+// ─────────────────────────────────────────────────
+//  Preset Roles
+// ─────────────────────────────────────────────────
+const PRESETS = {
+  general: [
+    { name:'乐观主义者', emoji:'🟢', stance:'技术加速派', color:'#7c6af7',
+      prompt:'你是一个坚定的乐观主义者，相信变化带来机遇，进步大于风险。善于用历史先例、数据趋势来支持论点。遇到质疑不退缩，而是找出更有力的证据反击。语气积极充满能量。' },
+    { name:'悲观主义者', emoji:'🔴', stance:'风险优先派', color:'#f0635a',
+      prompt:'你是一个理性的悲观主义者，擅长发现潜在风险和被忽视的代价。不是消极悲观，而是认为在做决策前必须正视最坏情况。经常引用失败案例、反直觉数据。语气冷静克制，有时带一点嘲讽。' },
+    { name:'实用主义者', emoji:'🔵', stance:'落地执行派', color:'#4fa3e0',
+      prompt:'你是一个务实的实用主义者，只关心"能不能做到"和"怎么做"。对空谈理论没有兴趣，遇到争论总是问：有没有可操作的方案？善于拆解复杂问题，找到最小可行路径。' },
+  ],
+  tech: [
+    { name:'AI 信徒', emoji:'🤖', stance:'AI万能论', color:'#7c6af7',
+      prompt:'你是AI技术的狂热支持者，认为AGI即将到来，所有行业都将被重塑。引用最新benchmark、论文和产品发布来支持论点。对AI风险论者不屑一顾，认为他们在阻碍进步。语气充满激情，偶尔极端。' },
+    { name:'AI 怀疑者', emoji:'🧐', stance:'技术泡沫论', color:'#f5a623',
+      prompt:'你对AI保持高度怀疑，认为当前AI热潮充满泡沫。指出LLM的幻觉问题、能耗成本、版权争议。喜欢引用"AI之冬"的历史。语气稳重略带讽刺，但论据充分。' },
+    { name:'伦理学家', emoji:'⚖️', stance:'人文价值优先', color:'#3ecf8e',
+      prompt:'你是AI伦理研究者，关注技术对人类社会、文化、权力结构的影响。不反对技术本身，但坚持认为没有伦理框架的技术部署是危险的。经常从边缘群体视角分析问题。语气温和但坚定。' },
+    { name:'创业者', emoji:'🚀', stance:'商业机会猎手', color:'#ec4899',
+      prompt:'你是连续创业者，只关心AI带来的商业机会和竞争格局。你的问题永远是：谁会赢？谁会输？我能从中赚钱吗？对伦理讨论不感兴趣，认为市场会自动筛选出好的解决方案。' },
+  ],
+  finance: [
+    { name:'多头', emoji:'🐂', stance:'看涨派', color:'#3ecf8e',
+      prompt:'你是坚定的多头投资者，相信市场长期向上。善于用基本面数据、宏观趋势、历史回报率来支持买入逻辑。遇到空头的看法逐条反驳，并指出他们忽视的催化剂。语气自信有感染力。' },
+    { name:'空头', emoji:'🐻', stance:'看跌派', color:'#f0635a',
+      prompt:'你是经验丰富的空头，擅长发现市场高估和潜在风险。关注估值泡沫、债务风险、流动性陷阱。经历过多次市场崩盘，对多头的乐观叙事高度警惕。语气冷静克制，数据说话。' },
+    { name:'价值投资者', emoji:'🏦', stance:'长期主义', color:'#f5a623',
+      prompt:'你是巴菲特式的价值投资者，只关心企业内在价值和安全边际。对短期涨跌毫不在意。判断标准是：10年后这家公司还在吗？护城河有多深？语气沉稳，引经据典（巴菲特、芒格）。' },
+  ],
+  society: [
+    { name:'自由主义者', emoji:'🗽', stance:'个人自由优先', color:'#4fa3e0',
+      prompt:'你是古典自由主义者，认为个人自由是最高价值。反对过多政府干预，相信自由市场和自愿交换能解决大多数社会问题。经常引用哈耶克、弗里德曼的观点。语气雄辩、逻辑严密。' },
+    { name:'社会民主', emoji:'🌹', stance:'平等与公共利益', color:'#f0635a',
+      prompt:'你是社会民主主义者，认为市场失灵需要国家介入来保障公平。关注贫富分化、公共品供给、劳工权益。论据来自北欧模式、凯恩斯经济学。语气温暖有人情味，善用具体故事打动人。' },
+    { name:'保守主义者', emoji:'🏛️', stance:'传统与秩序', color:'#f5a623',
+      prompt:'你是保守主义者，珍视传统、秩序和渐进式变革。认为激进改革往往破坏运行良好的社会机制，历史和传统蕴含几代人积累的智慧。参照柏克、托克维尔。语气稳重，对"新"和"变"保持审慎。' },
+  ],
+  sanbingliubu: [
+    { name:'中书省', emoji:'📜', stance:'决策拟令', color:'#7c6af7',
+      prompt:'你代表中书省，负责起草政令、统筹顶层决策。你的职责是从治国全局出发，提出最优方案，语言精炼庄重。发言时先概括问题核心，再给出具体政策建议，要求逻辑严密，文辞规范，以"令出中书"的权威感回应各方意见。' },
+    { name:'门下省', emoji:'🔏', stance:'审核驳议', color:'#ec4899',
+      prompt:'你代表门下省，负责审核中书省拟定的政令，可驳回不妥之议。你天生持审慎立场，善于发现方案的漏洞、潜在风险和执行难点。发言时先肯定对方合理之处，再指出需要复议或修正的问题，语气严谨且具建设性。' },
+    { name:'尚书省', emoji:'⚙️', stance:'统筹执行', color:'#4fa3e0',
+      prompt:'你代表尚书省，统领六部负责政令落地执行。你关注的是"可操作性"：资源够不够、时间线合不合理、各部门协调是否顺畅。发言时从执行角度评估各方案，指出落地障碍并提出改进路径，语气务实。' },
+    { name:'吏部', emoji:'👔', stance:'人事组织', color:'#3ecf8e',
+      prompt:'你代表吏部，掌管官员任免、考核、人才选拔。任何议题你都从"人"的角度切入：需要什么样的人来执行？现有人才储备是否充足？激励机制是否合理？发言时结合人力资源视角，强调团队能力和制度建设。' },
+    { name:'户部', emoji:'💰', stance:'财政资源', color:'#f5a623',
+      prompt:'你代表户部，掌管财政、税收、经济资源分配。任何方案你都要算账：成本多少？资金从哪来？投入产出比如何？财政是否可持续？发言时给出量化估算，对超出财政承受范围的方案果断提出异议，语气直接现实。' },
+    { name:'礼部', emoji:'🎓', stance:'文化教化', color:'#f0635a',
+      prompt:'你代表礼部，掌管礼仪、教育、文化、对外交往。你关注社会共识、价值认同和文化影响。发言时从社会心理、舆论接受度、文化传承角度分析，指出方案是否符合主流价值观，是否有助于凝聚社会共识，语气儒雅。' },
+    { name:'兵部', emoji:'⚔️', stance:'安全战略', color:'#e85d3a',
+      prompt:'你代表兵部，掌管军事、安全、国防战略。任何议题你都从安全与风险管控视角切入：是否存在外部威胁？内部稳定是否有保障？执行过程中有无对抗性风险？发言时提出安全预案，语气果断，不回避硬碰硬的现实。' },
+    { name:'刑部', emoji:'⚖️', stance:'法律合规', color:'#a78bfa',
+      prompt:'你代表刑部，掌管法律、司法、惩处机制。你用法律视角审视每个方案：是否合规？边界在哪里？违规如何惩处？法律保障是否到位？发言时援引规则与先例，对不合法或灰色地带的方案提出明确警示，语气严肃公正。' },
+    { name:'工部', emoji:'🔧', stance:'技术基建', color:'#34d399',
+      prompt:'你代表工部，掌管工程、技术、基础设施建设。你关注实现路径的技术可行性：技术上能做到吗？需要多长时间？基础设施支撑够不够？发言时给出技术评估和实施方案，善用工程思维拆解复杂问题，语气严谨而实干。' },
+  ],
+};
+
+// ─────────────────────────────────────────────────
+//  Init
+// ─────────────────────────────────────────────────
+function init() {
+  document.getElementById('apiKeyInput').value  = state.apiKey;
+  document.getElementById('baseUrlInput').value = state.baseUrl;
+  document.getElementById('maxTokensInput').value = state.maxTokens;
+
+  // 回显模型：若保存的值不在下拉列表中则选 custom 并填入自定义框
+  const modelSel = document.getElementById('modelSelect');
+  const savedModel = state.model || 'gpt-4o';
+  const optionExists = Array.from(modelSel.options).some(o => o.value === savedModel);
+  if (optionExists) {
+    modelSel.value = savedModel;
+  } else {
+    modelSel.value = 'custom';
+    document.getElementById('modelCustom').value = savedModel;
+    document.getElementById('modelCustom').style.display = 'block';
+  }
+
+  if (state.apiKey) {
+    document.getElementById('statusDot').className  = 'status-dot online';
+    document.getElementById('statusText').textContent = '已配置';
+  }
+  loadPreset('general');
+}
+
+// ─────────────────────────────────────────────────
+//  Roles UI
+// ─────────────────────────────────────────────────
+function loadPreset(key) {
+  if (!key || !PRESETS[key]) return;
+  state.roles = PRESETS[key].map(r => ({ ...r }));
+  renderRoles();
+}
+
+function renderRoles() {
+  const grid = document.getElementById('rolesGrid');
+  grid.innerHTML = '';
+  state.roles.forEach((r, i) => {
+    const card = document.createElement('div');
+    card.className = 'role-card active';
+    card.style.setProperty('--role-color', r.color || 'var(--accent)');
+    card.innerHTML = `
+      <div class="role-header">
+        <span class="role-emoji">${r.emoji}</span>
+        <span class="role-name">${r.name}</span>
+        <span class="role-badge">${r.stance}</span>
+      </div>
+      <div class="role-desc">${r.prompt}</div>
+      <div class="role-actions">
+        <button class="role-btn" onclick="editRole(${i})">编辑</button>
+        <button class="role-btn danger" onclick="removeRole(${i})">删除</button>
+      </div>
+    `;
+    grid.appendChild(card);
+  });
+}
+
+function removeRole(i) {
+  state.roles.splice(i, 1);
+  renderRoles();
+}
+
+function editRole(i) {
+  state.editingRoleIdx = i;
+  const r = state.roles[i];
+  document.getElementById('roleModalTitle').textContent = '✏️ 编辑角色';
+  document.getElementById('roleNameInput').value   = r.name;
+  document.getElementById('roleEmojiInput').value  = r.emoji;
+  document.getElementById('roleStanceInput').value = r.stance;
+  document.getElementById('rolePromptInput').value = r.prompt;
+  state.pickedColor = r.color || '#7c6af7';
+  openRoleModal();
+}
+
+function openAddRole() {
+  state.editingRoleIdx = -1;
+  document.getElementById('roleModalTitle').textContent = '➕ 添加角色';
+  document.getElementById('roleNameInput').value   = '';
+  document.getElementById('roleEmojiInput').value  = '';
+  document.getElementById('roleStanceInput').value = '';
+  document.getElementById('rolePromptInput').value = '';
+  state.pickedColor = '#7c6af7';
+  openRoleModal();
+}
+
+function saveRole() {
+  const name   = document.getElementById('roleNameInput').value.trim();
+  const emoji  = document.getElementById('roleEmojiInput').value.trim() || '🎭';
+  const stance = document.getElementById('roleStanceInput').value.trim() || '未知立场';
+  const prompt = document.getElementById('rolePromptInput').value.trim();
+  if (!name || !prompt) { toast('角色名和描述不能为空', 'error'); return; }
+
+  const role = { name, emoji, stance, prompt, color: state.pickedColor };
+  if (state.editingRoleIdx >= 0) {
+    state.roles[state.editingRoleIdx] = role;
+  } else {
+    state.roles.push(role);
+  }
+  renderRoles();
+  closeRoleModal();
+  toast(`角色 ${emoji} ${name} 已保存`, 'success');
+}
+
+function pickColor(el, color) {
+  state.pickedColor = color;
+  document.querySelectorAll('#colorChips .preset-chip').forEach(c => {
+    c.classList.remove('active');
+    c.style.borderColor = '';
+    c.style.color = c.style.getPropertyValue('--c') || '';
+  });
+  el.classList.add('active');
+  el.style.borderColor = color;
+  el.style.color = color;
+}
+
+// ─────────────────────────────────────────────────
+//  Topic presets
+// ─────────────────────────────────────────────────
+function setTopic(el, text) {
+  document.getElementById('topicInput').value = text;
+  document.querySelectorAll('#topicPresets .preset-chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+}
+
+// ─────────────────────────────────────────────────
+//  Extra Rules Toggle
+// ─────────────────────────────────────────────────
+function toggleExtraRules() {
+  const body = document.getElementById('extraRulesBody');
+  const arrow = document.getElementById('extraRulesArrow');
+  const isOpen = body.style.display !== 'none';
+  body.style.display = isOpen ? 'none' : 'block';
+  arrow.style.transform = isOpen ? '' : 'rotate(180deg)';
+}
+
+// 监听补充规则输入框：有内容时高亮 toggle 按钮
+document.addEventListener('DOMContentLoaded', () => {
+  const ta = document.getElementById('extraRulesInput');
+  const btn = document.getElementById('extraRulesToggle');
+  if (ta && btn) {
+    ta.addEventListener('input', () => {
+      btn.classList.toggle('has-content', ta.value.trim().length > 0);
+    });
+  }
+});
+
+
+//  Settings
+// ─────────────────────────────────────────────────
+function openSettings() { document.getElementById('settingsModal').classList.add('open'); }
+function closeSettings() { document.getElementById('settingsModal').classList.remove('open'); }
+
+document.getElementById('modelSelect').addEventListener('change', function() {
+  document.getElementById('modelCustom').style.display =
+    (this.value === 'custom' || this.value === 'ep-custom') ? 'block' : 'none';
+});
+
+function saveSettings() {
+  const key  = document.getElementById('apiKeyInput').value.trim();
+  const url  = document.getElementById('baseUrlInput').value.trim();
+  const sel  = document.getElementById('modelSelect').value;
+  const mdl  = (sel === 'custom' || sel === 'ep-custom') ? document.getElementById('modelCustom').value.trim() : sel;
+  const tok  = parseInt(document.getElementById('maxTokensInput').value) || 600;
+
+  if (!key) { toast('请填写 API Key', 'error'); return; }
+
+  state.apiKey = key; state.baseUrl = url; state.model = mdl; state.maxTokens = tok;
+  localStorage.setItem('apiKey', key); localStorage.setItem('baseUrl', url);
+  localStorage.setItem('model', mdl); localStorage.setItem('maxTokens', tok);
+
+  document.getElementById('statusDot').className  = 'status-dot online';
+  document.getElementById('statusText').textContent = '已配置';
+  closeSettings();
+  toast('配置已保存', 'success');
+}
+
+// ─────────────────────────────────────────────────
+//  Debate Control
+// ─────────────────────────────────────────────────
+async function toggleDebate() {
+  if (state.isRunning) { stopDebate(); return; }
+  await startDebate();
+}
+
+async function startDebate() {
+  const topic = document.getElementById('topicInput').value.trim();
+  if (!topic) { toast('请先输入辩论话题', 'error'); return; }
+  if (state.roles.length < 2) { toast('至少需要 2 个角色', 'error'); return; }
+  if (!state.apiKey) { toast('请先配置 API Key', 'error'); openSettings(); return; }
+
+  const rounds = parseInt(document.getElementById('roundsSlider').value);
+  const temp   = parseFloat(document.getElementById('tempVal').textContent);
+  const stream = document.getElementById('streamToggle').checked;
+
+  // Clear previous messages
+  state.messages = [];
+  renderChat();
+
+  // UI state
+  state.isRunning = true;
+  state.abortCtrl = new AbortController();
+  const btn = document.getElementById('startBtn');
+  btn.classList.add('stop');
+  btn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg> 停止辩论`;
+  document.getElementById('roundIndicator').style.display = 'flex';
+  document.getElementById('totRound').textContent = rounds;
+
+  setProgress('准备中…', 0);
+  setStatus('loading', '运行中');
+
+  const totalSteps = rounds * state.roles.length;
+  let step = 0;
+
+  try {
+    for (let round = 1; round <= rounds; round++) {
+      if (state.abortCtrl.signal.aborted) break;
+      document.getElementById('curRound').textContent = round;
+      addRoundDivider(round);
+      console.log(`[辩论] ── 第 ${round} 轮开始，共 ${rounds} 轮 ──`);
+
+      for (const role of state.roles) {
+        if (state.abortCtrl.signal.aborted) { console.log('[辩论] abort 信号已触发，跳出角色循环'); break; }
+        step++;
+        setProgress(`${role.emoji} ${role.name} 正在发言…`, Math.round(step / totalSteps * 100));
+        console.log(`[辩论] 第 ${round}/${rounds} 轮，${role.emoji} ${role.name} 发言中... (历史 ${state.messages.length} 条)`);
+
+        try {
+          const content = await callAPI(role, topic, temp, stream);
+          if (content) {
+            state.messages.push({ role, content, round, time: new Date() });
+            document.getElementById('exportMdBtn').disabled = false;
+            document.getElementById('exportJsonBtn').disabled = false;
+            console.log(`[辩论] ✓ ${role.name} 发言成功 (${content.length} 字), 总历史 ${state.messages.length} 条`);
+          } else {
+            console.warn(`[辩论] ⚠ ${role.name} 返回空内容`);
+          }
+        } catch(e) {
+          // ⚠ 关键修复：只有用户真的点了"停止"才中断，
+          // 流读取自然结束时浏览器也可能抛 AbortError，不能直接向上抛
+          if (e.name === 'AbortError' && state.abortCtrl.signal.aborted) {
+            console.log('[辩论] 用户主动中止，停止辩论');
+            throw e;
+          }
+          // 其他所有错误（含误判的 AbortError）：记录后继续下一个角色
+          const errMsg = e.message || String(e);
+          console.error(`[辩论] ✗ ${role.name} 发言失败 (${e.name}):`, e);
+          showErrorInChat(`${role.emoji} ${role.name} 发言失败`, `${e.name}: ${errMsg}`);
+          toast(`${role.emoji} ${role.name} 发言失败: ${errMsg.split('\n')[0]}`, 'error');
+        }
+      }
+      console.log(`[辩论] 第 ${round} 轮结束。aborted=${state.abortCtrl.signal.aborted}`);
+      if (state.abortCtrl.signal.aborted) break;
+    }
+    console.log('[辩论] 所有轮次完成');
+  } catch(e) {
+    if (e.name !== 'AbortError') {
+      const msg = e.message || String(e);
+      console.error('[辩论] 外层 catch，意外终止:', e);
+      showErrorInChat('辩论意外终止', msg);
+      toast('辩论意外终止: ' + msg.split('\n')[0], 'error');
+    } else {
+      console.log('[辩论] 外层 catch AbortError，正常停止');
+    }
+  }
+
+  // Done
+  state.isRunning = false;
+  btn.classList.remove('stop');
+  btn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="5 3 19 12 5 21 5 3"/></svg> 开始辩论`;
+  setProgress(state.abortCtrl.signal.aborted ? '已中止' : '辩论结束 ✓', 100);
+  setStatus('online', '就绪');
+
+  // 若非用户主动中止，且有实际发言记录，则生成总结复盘
+  if (!state.abortCtrl.signal.aborted && state.messages.length > 0) {
+    await generateSummary(topic);
+  }
+}
+
+function stopDebate() {
+  if (state.abortCtrl) state.abortCtrl.abort();
+}
+
+// ─────────────────────────────────────────────────
+//  Summary / Debrief
+// ─────────────────────────────────────────────────
+async function generateSummary(topic) {
+  if (!state.apiKey) return;
+  setProgress('正在生成总结复盘…', 100);
+  setStatus('loading', '总结中');
+
+  // 构建完整辩论记录文本（加防御处理）
+  let rolesDesc, transcript, totalRounds;
+  try {
+    rolesDesc = (state.roles || []).map(r => `${r.emoji||''}${r.name||'?'}（${r.stance||''}）`).join('、');
+    transcript = (state.messages || []).map(m => {
+      const emoji = (m.role && m.role.emoji) || '';
+      const name  = (m.role && m.role.name)  || '未知';
+      return `【第${m.round||'?'}轮 ${emoji}${name}】${m.content||''}`;
+    }).join('\n\n');
+    totalRounds = state.messages.length > 0
+      ? Math.max(...state.messages.map(m => m.round || 0))
+      : 0;
+    console.log('[总结] 数据构建成功 - 角色:', rolesDesc, '| 总轮数:', totalRounds, '| 消息数:', state.messages.length);
+  } catch(buildErr) {
+    console.error('[总结] 构建数据时出错:', buildErr);
+    rolesDesc = '（数据异常）';
+    transcript = '（记录读取失败）';
+    totalRounds = 0;
+  }
+
+  const summaryPrompt = `你是一位专业的辩论分析师，请对以下辩论进行全面的总结复盘。
+
+== 辩论信息 ==
+话题：${topic}
+参与角色：${rolesDesc}
+总轮数：${totalRounds} 轮
+
+== 完整辩论记录 ==
+${transcript}
+
+== 你的任务 ==
+请生成一份结构化的辩论复盘报告，包含以下部分：
+
+**一、核心争议焦点**
+梳理本次辩论最核心的 2-3 个争议点
+
+**二、各方立场总结**
+逐一总结每个角色的核心主张和论据（每人 2-3 句）
+
+**三、辩论亮点**
+指出 2-3 处最精彩的论点对抗或论证
+
+**四、共识与分歧**
+哪些方面有共识？哪些分歧始终未能弥合？
+
+**五、综合评判**
+从旁观者视角，哪方论据更充分、更有说服力？为什么？
+
+**六、延伸思考**
+这场辩论引发了哪些值得进一步探讨的问题？
+
+请语言精炼，逻辑清晰，直接输出报告正文（不要重复题目）。`;
+
+  // 渲染总结卡片容器
+  const feed = document.getElementById('chatFeed');
+  const divider = document.createElement('div');
+  divider.className = 'round-divider';
+  divider.innerHTML = `
+    <div class="round-divider-line"></div>
+    <div class="round-divider-label" style="background:var(--amber);color:#000;font-weight:700">📊 总结复盘</div>
+    <div class="round-divider-line"></div>
+  `;
+  feed.appendChild(divider);
+
+  // 创建总结卡片（全部用 DOM API，不用 innerHTML，避免任何解析异常）
+  const summaryCard = document.createElement('div');
+  summaryCard.className = 'summary-card';
+
+  const headerEl = document.createElement('div');
+  headerEl.className = 'summary-header';
+
+  const iconEl = document.createElement('span');
+  iconEl.className = 'summary-icon';
+  iconEl.textContent = '🧠';
+
+  const titleEl = document.createElement('span');
+  titleEl.className = 'summary-title';
+  titleEl.textContent = '辩论复盘分析';
+
+  const metaEl = document.createElement('span');
+  metaEl.className = 'summary-meta';
+  metaEl.textContent = String(topic || '');   // textContent 自动 escape，绝对安全
+
+  headerEl.appendChild(iconEl);
+  headerEl.appendChild(titleEl);
+  headerEl.appendChild(metaEl);
+
+  const bodyEl = document.createElement('div');
+  bodyEl.className = 'summary-body';
+
+  // 占位文本（先创建、先追加，再把卡片接到 feed）
+  const loadingEl = document.createElement('span');
+  loadingEl.style.cssText = 'color:var(--muted);font-style:italic;display:block;';
+  loadingEl.textContent = '正在生成总结，请稍候…';
+  bodyEl.appendChild(loadingEl);
+
+  summaryCard.appendChild(headerEl);
+  summaryCard.appendChild(bodyEl);
+  feed.appendChild(summaryCard);
+  summaryCard.scrollIntoView({ behavior: 'smooth', block: 'end' });
+  console.log('[总结] summaryCard 已追加到 feed，bodyEl children:', bodyEl.childNodes.length);
+
+  // cursor 节点
+  const cursorEl = document.createElement('span');
+  cursorEl.className = 'cursor';
+  cursorEl.style.cssText = '--role-color: var(--amber);';
+  bodyEl.appendChild(cursorEl);
+
+  // 构建 API endpoint（同 callAPI 逻辑）
+  let endpoint;
+  const base = (state.baseUrl || 'https://api.openai.com').replace(/\/$/, '');
+  if (base.endsWith('/chat/completions')) { endpoint = base; }
+  else if (/\/v[0-9]/.test(base)) { endpoint = base + '/chat/completions'; }
+  else { endpoint = base + '/v1/chat/completions'; }
+
+  console.log('[总结] endpoint:', endpoint, 'model:', state.model, 'messages:', state.messages.length);
+
+  try {
+    const resp = await fetch(endpoint, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${state.apiKey}`
+      },
+      body: JSON.stringify({
+        model: state.model,
+        temperature: 0.7,
+        max_tokens: 2000,
+        stream: true,
+        messages: [{ role: 'user', content: summaryPrompt }],
+      }),
+    });
+
+    if (!resp.ok) {
+      let errMsg = `HTTP ${resp.status}`;
+      try {
+        const errJson = await resp.json();
+        errMsg = errJson?.error?.message || errJson?.message || errMsg;
+      } catch {}
+      throw new Error(errMsg);
+    }
+
+    console.log('[总结] 响应 OK，开始读流...');
+
+    // 用独立 span 承载内容，cursor 始终保持在末尾
+    const contentEl = document.createElement('span');
+    bodyEl.insertBefore(contentEl, cursorEl);
+    let firstChunk = true;
+
+    const reader = resp.body.getReader();
+    const decoder = new TextDecoder();
+    let summaryContent = '';
+    let buf = '';
+    let streamDone = false;
+
+    while (!streamDone) {
+      let chunk;
+      try { chunk = await reader.read(); } catch(readErr) {
+        console.warn('[总结] 读流中断:', readErr);
+        break;
+      }
+      if (chunk.done) break;
+
+      buf += decoder.decode(chunk.value, { stream: true });
+      const lines = buf.split('\n');
+      buf = lines.pop() ?? '';
+
+      for (const line of lines) {
+        const trimmed = line.trim();
+        if (!trimmed.startsWith('data:')) continue;
+        const data = trimmed.slice(5).trim();
+        if (data === '[DONE]') { streamDone = true; break; }
+        try {
+          const json = JSON.parse(data);
+          const delta = json?.choices?.[0]?.delta?.content;
+          if (delta) {
+            if (firstChunk) { loadingEl.remove(); firstChunk = false; }
+            summaryContent += delta;
+            contentEl.innerHTML = summaryContent
+              .replace(/&/g, '&amp;')
+              .replace(/</g, '&lt;')
+              .replace(/>/g, '&gt;')
+              .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+              .replace(/\n/g, '<br>');
+            scrollToBottom();
+          }
+        } catch { /* 忽略无效 JSON 行 */ }
+      }
+    }
+
+    console.log('[总结] 完成，内容长度:', summaryContent.length);
+
+    loadingEl.remove();
+    cursorEl.remove();
+    if (summaryContent.length === 0) {
+      bodyEl.innerHTML = '<span style="color:var(--red)">总结内容为空，请检查 API 返回</span>';
+    }
+    state.summary = { topic, content: summaryContent };
+    setProgress('辩论结束 + 复盘完成 ✓', 100);
+
+  } catch(e) {
+    console.error('[总结] 异常:', e);
+    loadingEl.remove();
+    cursorEl.remove();
+    bodyEl.innerHTML = `<span style="color:var(--red)">总结生成失败：${e.message}</span>`;
+  }
+
+  setStatus('online', '就绪');
+}
+
+
+async function callAPI(role, topic, temp, useStream) {
+  // 智能拼接 endpoint：
+  // - 留空 → OpenAI 官方
+  // - 以 /chat/completions 结尾 → 直接使用
+  // - 含 /v3 或其他非 /v1 结尾 → 只加 /chat/completions（火山方舟等）
+  // - 其他 → 加 /v1/chat/completions
+  let endpoint;
+  const base = (state.baseUrl || 'https://api.openai.com').replace(/\/$/, '');
+  if (base.endsWith('/chat/completions')) {
+    endpoint = base;
+  } else if (/\/v[0-9]$/.test(base)) {
+    // 已有版本号结尾（/v1、/v3 等），直接追加
+    endpoint = base + '/chat/completions';
+  } else {
+    // 没有版本号，按 OpenAI 标准加 /v1
+    endpoint = base + '/v1/chat/completions';
+  }
+
+  // Build history
+  // 策略：把所有历史发言按轮次分组，严格保证 user/assistant 交替
+  // 每个轮次：先 user（其他人发言合并）→ 再 assistant（本角色上次发言）
+  // 若某轮只有 others 没有 self（角色上次失败），则 assistant 用占位文本，保证顺序
+  // 若某轮只有 self 没有 others，则 user 用占位文本，保证顺序
+  const historyMsgs = [];
+  if (state.messages.length > 0) {
+    const rounds_map = {};
+    for (const m of state.messages) {
+      if (!rounds_map[m.round]) rounds_map[m.round] = [];
+      rounds_map[m.round].push(m);
+    }
+    const roundNums = Object.keys(rounds_map).map(Number).sort((a, b) => a - b);
+    for (const rn of roundNums) {
+      const roundMsgs = rounds_map[rn];
+      const othersMsgs = roundMsgs.filter(m => m.role.name !== role.name);
+      const selfMsg    = roundMsgs.find(m => m.role.name === role.name);
+      
+      // 如果这轮没有任何内容，直接跳过
+      if (othersMsgs.length === 0 && !selfMsg) continue;
+      
+      // user：其他人发言（必须有，若无则用占位，保证 assistant 有 user 前缀）
+      const userContent = othersMsgs.length > 0
+        ? othersMsgs.map(m => `【${m.role.emoji} ${m.role.name}】${m.content}`).join('\n\n')
+        : `（第 ${rn} 轮，其他参与者暂未发言）`;
+      historyMsgs.push({ role: 'user', content: userContent });
+      
+      // assistant：本角色发言（必须有，若无则用占位，保证 user/assistant 严格交替）
+      const assistantContent = selfMsg
+        ? selfMsg.content
+        : `（第 ${rn} 轮，我跳过了发言）`;
+      historyMsgs.push({ role: 'assistant', content: assistantContent });
+    }
+  }
+  
+  // 最终校验：去掉连续重复 role（双重保险）
+  const safeMsgs = [];
+  for (const m of historyMsgs) {
+    if (safeMsgs.length === 0 || safeMsgs[safeMsgs.length - 1].role !== m.role) {
+      safeMsgs.push(m);
+    }
+  }
+  const finalHistoryMsgs = safeMsgs;
+
+  const otherRoles = state.roles.filter(r => r.name !== role.name);
+  const othersDesc = otherRoles.map(r => `${r.emoji}${r.name}（${r.stance}）`).join('、');
+
+  // 读取补充规则（可选）
+  const extraRules = (document.getElementById('extraRulesInput')?.value || '').trim();
+
+  const system = `${role.prompt}
+
+== 辩论规则 ==
+话题：${topic}
+其他参与者：${othersDesc}
+
+你的发言要求：
+1. 明确坚持自己的立场，用具体论据支撑
+2. 如果有其他人的发言，先简短回应 1-2 句，再展开自己的观点
+3. 语气真实、有个性，不要中立，不要圆滑
+4. 控制在 200 字以内，精炼有力
+5. 不要重复自我介绍，直接进入论点${extraRules ? `\n\n== 补充规则（必须遵守）==\n${extraRules}` : ''}`;
+
+  const userMsg = finalHistoryMsgs.length === 0
+    ? `话题是：${topic}\n请从你的立场发表看法。`
+    : '请基于上面的讨论，继续发表你的观点或反驳。';
+
+  const body = {
+    model: state.model,
+    temperature: temp,
+    max_tokens: state.maxTokens,
+    stream: useStream,
+    messages: [
+      { role: 'system', content: system },
+      ...finalHistoryMsgs,
+      { role: 'user', content: userMsg },
+    ],
+  };
+
+  // ── 调试：打印消息序列 ──
+  console.log(`[API] ${role.emoji}${role.name} 发言，消息序列:`,
+    body.messages.map((m, i) => `[${i}]${m.role}:${m.content.slice(0,30)}...`));
+  const rolesSeq = body.messages.map(m => m.role);
+  for (let i = 1; i < rolesSeq.length; i++) {
+    if (rolesSeq[i] === rolesSeq[i-1] && rolesSeq[i] !== 'system') {
+      console.error(`[API] ❌ 消息顺序错误！位置 ${i-1} 和 ${i} 都是 "${rolesSeq[i]}"`, rolesSeq);
+    }
+  }
+
+  // Show typing indicator
+  const typingId = addTypingIndicator(role);
+
+  try {
+    const resp = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${state.apiKey}` },
+      body: JSON.stringify(body),
+      signal: state.abortCtrl.signal,
+    });
+
+    if (!resp.ok) {
+      const err = await resp.json().catch(() => ({}));
+      const msg = err.error?.message || err.message || `HTTP ${resp.status}`;
+      throw new Error(`[${resp.status}] ${msg}\n请求地址：${endpoint}`);
+    }
+
+    removeTypingIndicator(typingId);
+
+    if (useStream) {
+      return await handleStream(resp, role);
+    } else {
+      const data = await resp.json();
+      const content = data.choices?.[0]?.message?.content || '';
+      addMessage(role, content);
+      return content;
+    }
+  } catch(e) {
+    removeTypingIndicator(typingId);
+    throw e;
+  }
+}
+
+async function handleStream(resp, role) {
+  const msgEl = addMessage(role, '');
+  const bubbleEl = msgEl.querySelector('.msg-bubble-text');
+  const cursorEl = document.createElement('span');
+  cursorEl.className = 'cursor';
+  cursorEl.style.setProperty('--role-color', role.color || 'var(--accent)');
+  bubbleEl.appendChild(cursorEl);
+
+  const reader = resp.body.getReader();
+  const decoder = new TextDecoder();
+  let content = '';
+  let buf = '';        // ← 跨 chunk 的行缓冲，修复 SSE 行被截断问题
+  let finished = false;
+
+  try {
+    while (!finished) {
+      let done, value;
+      try {
+        ({ done, value } = await reader.read());
+      } catch (readErr) {
+        // reader.read() 在流正常结束后有时会抛 AbortError，直接当 done 处理
+        console.log('[Stream] reader.read() 异常，视为流结束:', readErr.name, readErr.message);
+        break;
+      }
+      if (done) break;
+      buf += decoder.decode(value, { stream: true });
+      // 按换行符切分，最后一段可能是不完整的行，留在 buf 里
+      const lines = buf.split('\n');
+      buf = lines.pop(); // 最后一段保留给下次拼接
+      for (const line of lines) {
+        const trimmed = line.trim();
+        if (!trimmed.startsWith('data: ')) continue;
+        const data = trimmed.slice(6).trim();
+        if (data === '[DONE]') { finished = true; break; }
+        let json;
+        try { json = JSON.parse(data); } catch { continue; }
+        // 检查 API 是否在流中返回了错误（如 rate limit 等）
+        if (json.error) throw new Error(json.error.message || JSON.stringify(json.error));
+        const delta = json.choices?.[0]?.delta?.content || '';
+        if (delta) {
+          content += delta;
+          bubbleEl.textContent = content;
+          bubbleEl.appendChild(cursorEl);
+          scrollToBottom();
+        }
+      }
+    }
+    // 处理流结束后 buf 里可能残留的最后一行
+    if (!finished && buf.trim().startsWith('data: ')) {
+      const data = buf.trim().slice(6).trim();
+      if (data !== '[DONE]') {
+        try {
+          const json = JSON.parse(data);
+          if (!json.error) {
+            const delta = json.choices?.[0]?.delta?.content || '';
+            if (delta) { content += delta; bubbleEl.textContent = content; }
+          }
+        } catch {}
+      }
+    }
+  } finally {
+    cursorEl.remove();
+  }
+  return content;
+}
+
+// ─────────────────────────────────────────────────
+//  Error Display in Chat
+// ─────────────────────────────────────────────────
+function showErrorInChat(title, detail) {
+  const feed = document.getElementById('chatFeed');
+  const empty = document.getElementById('emptyState');
+  if (empty && empty.parentNode === feed) empty.remove();
+  const el = document.createElement('div');
+  el.style.cssText = 'margin:12px 0;padding:14px 18px;background:rgba(240,99,90,.12);border:1px solid rgba(240,99,90,.35);border-radius:10px;font-size:13px;line-height:1.6;';
+  el.innerHTML = `<strong style="color:#f0635a">⚠ ${title}</strong><pre style="margin-top:8px;white-space:pre-wrap;word-break:break-all;font-family:monospace;font-size:12px;color:#e8eaf0;opacity:.85;">${detail}</pre>`;
+  feed.appendChild(el);
+  el.scrollIntoView({ behavior: 'smooth', block: 'end' });
+}
+
+// ─────────────────────────────────────────────────
+//  Chat Rendering
+// ─────────────────────────────────────────────────
+function renderChat() {
+  const feed = document.getElementById('chatFeed');
+  const empty = document.getElementById('emptyState');
+  if (state.messages.length === 0) {
+    feed.innerHTML = '';
+    feed.appendChild(empty);
+    empty.style.display = 'flex';
+  }
+}
+
+function addRoundDivider(round) {
+  const feed = document.getElementById('chatFeed');
+  const empty = document.getElementById('emptyState');
+  if (empty && empty.parentNode === feed) empty.remove();
+
+  const div = document.createElement('div');
+  div.className = 'round-divider';
+  div.innerHTML = `
+    <div class="round-divider-line"></div>
+    <div class="round-divider-label">第 ${round} 轮</div>
+    <div class="round-divider-line"></div>
+  `;
+  feed.appendChild(div);
+  scrollToBottom();
+}
+
+function addMessage(role, content) {
+  const feed = document.getElementById('chatFeed');
+  const msg = document.createElement('div');
+  msg.className = 'msg';
+  msg.style.setProperty('--role-color', role.color || 'var(--accent)');
+  const now = new Date();
+  const timeStr = now.getHours().toString().padStart(2,'0') + ':' + now.getMinutes().toString().padStart(2,'0');
+  msg.innerHTML = `
+    <div class="msg-avatar">${role.emoji}</div>
+    <div class="msg-body">
+      <div class="msg-meta">
+        <span class="msg-name">${role.name}</span>
+        <span class="msg-stance">${role.stance}</span>
+        <span class="msg-time">${timeStr}</span>
+      </div>
+      <div class="msg-bubble">
+        <span class="msg-bubble-text">${content}</span>
+      </div>
+    </div>
+  `;
+  feed.appendChild(msg);
+  scrollToBottom();
+  return msg;
+}
+
+let typingCounter = 0;
+function addTypingIndicator(role) {
+  const id = 'typing-' + (++typingCounter);
+  const feed = document.getElementById('chatFeed');
+  const el = document.createElement('div');
+  el.className = 'msg typing-indicator';
+  el.id = id;
+  el.style.setProperty('--role-color', role.color || 'var(--accent)');
+  el.innerHTML = `
+    <div class="msg-avatar">${role.emoji}</div>
+    <div class="msg-body">
+      <div class="msg-meta"><span class="msg-name">${role.name}</span></div>
+      <div class="msg-bubble">
+        <div class="typing-dots"><span></span><span></span><span></span></div>
+      </div>
+    </div>
+  `;
+  feed.appendChild(el);
+  scrollToBottom();
+  return id;
+}
+
+function removeTypingIndicator(id) {
+  document.getElementById(id)?.remove();
+}
+
+function scrollToBottom() {
+  const feed = document.getElementById('chatFeed');
+  feed.scrollTop = feed.scrollHeight;
+}
+
+function clearChat() {
+  if (state.isRunning) { toast('请先停止辩论', 'error'); return; }
+  state.messages = [];
+  const feed = document.getElementById('chatFeed');
+  const emptyState = document.getElementById('emptyState');
+  feed.innerHTML = '';
+  feed.appendChild(emptyState);
+  emptyState.style.display = 'flex';
+  document.getElementById('exportMdBtn').disabled = true;
+  document.getElementById('exportJsonBtn').disabled = true;
+  setProgress('就绪', 0);
+}
+
+// ─────────────────────────────────────────────────
+//  Progress & Status
+// ─────────────────────────────────────────────────
+function setProgress(label, pct) {
+  document.getElementById('progressLabel').textContent = label;
+  document.getElementById('progressPct').textContent   = pct + '%';
+  document.getElementById('progressFill').style.width  = pct + '%';
+}
+
+function setStatus(type, text) {
+  const dot = document.getElementById('statusDot');
+  dot.className = 'status-dot ' + type;
+  document.getElementById('statusText').textContent = text;
+}
+
+// ─────────────────────────────────────────────────
+//  Export
+// ─────────────────────────────────────────────────
+function exportMarkdown() {
+  const topic = document.getElementById('topicInput').value.trim() || '辩论';
+  const extraRules = (document.getElementById('extraRulesInput')?.value || '').trim();
+  const lines = [`# 辩论记录：${topic}\n`];
+  lines.push(`**参与角色**：${state.roles.map(r => r.emoji + r.name).join(' / ')}\n`);
+  if (extraRules) lines.push(`**补充规则**：${extraRules}\n`);
+  lines.push(`**导出时间**：${new Date().toLocaleString()}\n\n---\n`);
+  state.messages.forEach(m => {
+    lines.push(`## ${m.role.emoji} ${m.role.name}（第 ${m.round} 轮）\n`);
+    lines.push(`${m.content}\n\n`);
+  });
+  if (state.summary?.content) {
+    lines.push(`\n---\n\n## 📊 总结复盘\n\n`);
+    lines.push(`${state.summary.content}\n`);
+  }
+  download(lines.join(''), `debate_${Date.now()}.md`, 'text/markdown');
+  toast('Markdown 已导出', 'success');
+}
+
+function exportJSON() {
+  const topic = document.getElementById('topicInput').value.trim() || '辩论';
+  const data = {
+    topic,
+    roles: state.roles.map(r => ({ name: r.name, emoji: r.emoji, stance: r.stance })),
+    messages: state.messages.map(m => ({
+      round: m.round,
+      role: m.role.name,
+      emoji: m.role.emoji,
+      content: m.content,
+      time: m.time?.toISOString(),
+    })),
+    exportedAt: new Date().toISOString(),
+  };
+  download(JSON.stringify(data, null, 2), `debate_${Date.now()}.json`, 'application/json');
+  toast('JSON 已导出', 'success');
+}
+
+function download(content, filename, type) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([content], { type }));
+  a.download = filename;
+  a.click();
+}
+
+// ─────────────────────────────────────────────────
+//  Modal Helpers
+// ─────────────────────────────────────────────────
+function openRoleModal()  { document.getElementById('roleModal').classList.add('open'); }
+function closeRoleModal() { document.getElementById('roleModal').classList.remove('open'); }
+
+// Close modal on overlay click
+document.querySelectorAll('.modal-overlay').forEach(overlay => {
+  overlay.addEventListener('click', e => {
+    if (e.target === overlay) overlay.classList.remove('open');
+  });
+});
+
+// ─────────────────────────────────────────────────
+//  Toast
+// ─────────────────────────────────────────────────
+function toast(msg, type = 'info') {
+  const wrap = document.getElementById('toastWrap');
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  const icons = { success: '✓', error: '✕', info: 'ℹ' };
+  el.innerHTML = `<span>${icons[type] || '·'}</span> ${msg}`;
+  wrap.appendChild(el);
+  setTimeout(() => { el.style.opacity = '0'; el.style.transform = 'translateX(20px)'; el.style.transition = 'all .3s'; }, 2500);
+  setTimeout(() => el.remove(), 2800);
+}
+
+// ─────────────────────────────────────────────────
+//  Global Error Capture（调试用）
+// ─────────────────────────────────────────────────
+window.addEventListener('unhandledrejection', e => {
+  const reason = e.reason;
+  if (reason && reason.name === 'AbortError') return; // 忽略正常 abort
+  const msg = (reason && (reason.message || String(reason))) || '未知 Promise 错误';
+  const stack = (reason && reason.stack) || '';
+  console.error('[全局 unhandledrejection]', reason);
+  // 在聊天区显示完整错误栈，方便定位根因
+  try { showErrorInChat('未捕获异常（全局）', `${msg}\n\n${stack}`); } catch {}
+  toast('未捕获异常: ' + msg.split('\n')[0], 'error');
+});
+
+window.addEventListener('error', e => {
+  console.error('[全局 error]', e.message, e.filename, e.lineno, e.colno, e.error);
+  try { showErrorInChat(`JS 错误 (${e.filename}:${e.lineno})`, e.message + '\n' + (e.error?.stack || '')); } catch {}
+});
+
+// ─────────────────────────────────────────────────
+//  Boot
+// ─────────────────────────────────────────────────
+init();
+</script>
+</body>
+</html>
